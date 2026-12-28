@@ -1,5 +1,37 @@
 import { RedisClientType, createClient } from 'redis';
 
+const REDIS_CONNECT_TIMEOUT_MS = 3000;
+/** Socket-level connect cap: slightly under the caller timeout so the socket is destroyed first. */
+const REDIS_SOCKET_CONNECT_TIMEOUT_MS = 2500;
+/** How long to wait before retrying a failed Redis connection. */
+const REDIS_RETRY_COOLDOWN_MS = 30_000;
+
+/**
+ * Connects a Redis client with a bounded timeout.
+ * On failure the client is disconnected and the error rethrown so callers
+ * can degrade gracefully (e.g. builds without Redis).
+ */
+export async function connectRedisClient(url?: string): Promise<RedisClientType> {
+  const client: RedisClientType = createClient({
+    url,
+    socket: {
+      connectTimeout: REDIS_SOCKET_CONNECT_TIMEOUT_MS,
+      reconnectStrategy: (retries) => (retries > 2 ? new Error('Redis reconnect limit') : 100 * retries),
+    },
+  });
+  const { promise: timeout, reject: rejectTimeout } = Promise.withResolvers<never>();
+  const timer = setTimeout(() => rejectTimeout(new Error('Redis connect timeout')), REDIS_CONNECT_TIMEOUT_MS);
+  try {
+    await Promise.race([client.connect(), timeout]);
+  } catch (error) {
+    try { await client.disconnect(); } catch { /* ignore */ }
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
+  return client;
+}
+
 export interface CacheService {
   get<T>(key: string): Promise<T | null>;
   set<T>(key: string, value: T, options?: { ttl?: number }): Promise<void>;
@@ -14,14 +46,31 @@ export class RedisCacheService implements CacheService {
     private defaultTtl: number = 3600 // 1 hour default
   ) {}
 
+  private connecting: Promise<RedisClientType> | null = null;
+  private lastConnectFailedAt = 0;
+
   private async getClient(): Promise<RedisClientType> {
-    if (!this.client) {
-      this.client = createClient({
-        url: this.redisUrl || process.env.REDIS_URL,
-      });
-      await this.client.connect();
+    if (this.client) {
+      return this.client;
     }
-    return this.client;
+    const now = Date.now();
+    if (now - this.lastConnectFailedAt < REDIS_RETRY_COOLDOWN_MS) {
+      throw new Error('Redis connection unavailable');
+    }
+    // Single-flight: concurrent cold callers share one connect attempt
+    this.connecting ??= connectRedisClient(this.redisUrl || process.env.REDIS_URL)
+      .then((client) => {
+        this.client = client;
+        return client;
+      })
+      .catch((error) => {
+        this.lastConnectFailedAt = Date.now();
+        throw error;
+      })
+      .finally(() => {
+        this.connecting = null;
+      });
+    return this.connecting;
   }
 
   private reviveDates(key: string, value: any): any {
@@ -67,5 +116,6 @@ export class RedisCacheService implements CacheService {
       await this.client.disconnect();
       this.client = null;
     }
+    this.lastConnectFailedAt = 0;
   }
 } 

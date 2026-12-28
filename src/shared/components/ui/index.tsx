@@ -1,5 +1,6 @@
 export { default as Button } from './Button';
 export { default as Name } from './NameElement';
+export { default as Castable } from './Castable';
 export { default as Source } from './Source';
 export { default as Theme } from './ThemeToggle';
 export { default as Avatar } from './Avatar';

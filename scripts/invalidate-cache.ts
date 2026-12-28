@@ -1,5 +1,7 @@
 import dotenv from 'dotenv';
-import { createClient, RedisClientType } from 'redis';
+import type { RedisClientType } from 'redis';
+
+import { connectRedisClient } from '../src/shared/infra/services/CacheService';
 
 dotenv.config();
 
@@ -17,10 +19,7 @@ class PostsCacheInvalidator {
 
   private async getClient(): Promise<RedisClientType> {
     if (!this.client) {
-      this.client = createClient({
-        url: this.redisUrl || process.env.REDIS_URL,
-      });
-      await this.client.connect();
+      this.client = await connectRedisClient(this.redisUrl || process.env.REDIS_URL);
     }
     return this.client;
   }
@@ -76,8 +75,9 @@ async function main() {
     console.log('✅ Cache invalidation completed!');
     process.exit(0);
   } catch (error) {
-    console.error('❌ Failed to invalidate cache:', error);
-    process.exit(1);
+    // Non-fatal: cache invalidation is best-effort during builds (e.g. Redis may be unavailable on CI/Vercel)
+    console.warn('⚠️ Cache invalidation skipped:', error);
+    process.exit(0);
   } finally {
     await cacheInvalidator.disconnect();
   }

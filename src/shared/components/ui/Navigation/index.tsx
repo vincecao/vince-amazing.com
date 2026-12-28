@@ -4,6 +4,7 @@ import React, { memo, useLayoutEffect } from 'react';
 
 import { useBackgroundActions } from '@/shared/helpers/background-store';
 import classNames from 'classnames';
+import { Castable } from '..';
 import gsap from 'gsap';
 import { usePathname } from 'next/navigation';
 
@@ -13,6 +14,11 @@ function Navigation() {
   const { setRandomBackground, setBackground } = useBackgroundActions();
   const pathname = usePathname();
 
+  /**
+   * Required: runs before paint so the GSAP intro animation starts from a
+   * clean DOM state (no flash of un-animated nav). Cleanup reverts the
+   * context on unmount/hot-reload.
+   */
   useLayoutEffect(() => {
     let ctx = gsap.context(() => {
       gsap
@@ -74,8 +80,8 @@ function Navigation() {
       <Link href="//github.com/vincecao" target="_blank" title="GitHub">
         /github
       </Link>
-      <Link href="//book-n-cast.vercel.app/" target="_blank" title="Book&Cast">
-        /<span className="font-['Shadows_Into_Light']">Book&Cast</span>
+      <Link href="//castable.vince-amazing.com/" target="_blank" title="Castable">
+        /<span className="font-english inline-flex items-center gap-1"><span aria-hidden="true"><Castable height={18} /></span>Castable</span>
       </Link>
     </span>
   );
