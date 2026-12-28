@@ -3,7 +3,7 @@
 import classNames from 'classnames';
 import { memo } from 'react';
 
-export type TextAlignment = 'left' | 'center' | 'right' | undefined;
+export type TextAlignment = 'left' | 'center' | 'right';
 
 export type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
   text?: string | undefined | null;

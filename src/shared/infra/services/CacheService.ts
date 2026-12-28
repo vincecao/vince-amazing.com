@@ -1,44 +1,49 @@
-import { RedisClientType, createClient } from 'redis';
+import { connectRedisClient, RedisClient } from '../redis-client';
+
+export const DEFAULT_CACHE_TTL_SECONDS = 3600; // 1 hour
 
 export interface CacheService {
   get<T>(key: string): Promise<T | null>;
   set<T>(key: string, value: T, options?: { ttl?: number }): Promise<void>;
+  getOrSet<T>(key: string, fetcher: () => Promise<T>, options?: { ttl?: number }): Promise<T>;
   delete(key: string): Promise<void>;
 }
 
+function reportCacheError(operation: string, error: unknown): void {
+  console.error(`Cache ${operation} error:`, error);
+}
+
+/**
+ * Revives ISO date strings back into Date objects, but only for the
+ * `publishedAt` field — blindly converting every ISO-looking string would
+ * corrupt post bodies that happen to start with a timestamp.
+ */
+function reviveDates(key: string, value: unknown): unknown {
+  if (key === 'publishedAt' && typeof value === 'string') {
+    return new Date(value);
+  }
+  return value;
+}
+
 export class RedisCacheService implements CacheService {
-  private client: RedisClientType | null = null;
+  private client: RedisClient | null = null;
 
-  constructor(
-    private redisUrl?: string,
-    private defaultTtl: number = 3600 // 1 hour default
-  ) {}
+  constructor(private redisUrl?: string) {}
 
-  private async getClient(): Promise<RedisClientType> {
+  private async getClient(): Promise<RedisClient> {
     if (!this.client) {
-      this.client = createClient({
-        url: this.redisUrl || process.env.REDIS_URL,
-      });
-      await this.client.connect();
+      this.client = await connectRedisClient(this.redisUrl);
     }
     return this.client;
-  }
-
-  private reviveDates(key: string, value: any): any {
-    // Convert ISO date strings back to Date objects
-    if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(value)) {
-      return new Date(value);
-    }
-    return value;
   }
 
   async get<T>(key: string): Promise<T | null> {
     try {
       const client = await this.getClient();
       const value = await client.get(key);
-      return value ? JSON.parse(value, this.reviveDates) : null;
+      return value ? (JSON.parse(value, reviveDates) as T) : null;
     } catch (error) {
-      console.error('Cache get error:', error);
+      reportCacheError('get', error);
       return null;
     }
   }
@@ -46,11 +51,27 @@ export class RedisCacheService implements CacheService {
   async set<T>(key: string, value: T, options?: { ttl?: number }): Promise<void> {
     try {
       const client = await this.getClient();
-      const ttl = options?.ttl || this.defaultTtl;
-      await client.set(key, JSON.stringify(value), { EX: ttl });
+      await client.set(key, JSON.stringify(value), { EX: options?.ttl ?? DEFAULT_CACHE_TTL_SECONDS });
     } catch (error) {
-      console.error('Cache set error:', error);
+      reportCacheError('set', error);
     }
+  }
+
+  /**
+   * Read-through cache helper: returns the cached value when present,
+   * otherwise runs `fetcher` and caches the result. Null/undefined results
+   * are not cached so a missing entity keeps hitting the source.
+   */
+  async getOrSet<T>(key: string, fetcher: () => Promise<T>, options?: { ttl?: number }): Promise<T> {
+    const cached = await this.get<T>(key);
+    if (cached !== null) {
+      return cached;
+    }
+    const value = await fetcher();
+    if (value !== null && value !== undefined) {
+      await this.set(key, value, options);
+    }
+    return value;
   }
 
   async delete(key: string): Promise<void> {
@@ -58,14 +79,10 @@ export class RedisCacheService implements CacheService {
       const client = await this.getClient();
       await client.del(key);
     } catch (error) {
-      console.error('Cache delete error:', error);
+      reportCacheError('delete', error);
     }
   }
+}
 
-  async disconnect(): Promise<void> {
-    if (this.client) {
-      await this.client.disconnect();
-      this.client = null;
-    }
-  }
-} 
+/** Shared cache instance for all server-side use cases. */
+export const cacheService = new RedisCacheService();

@@ -1,16 +1,13 @@
-import { type ReactElement, Suspense } from 'react';
+import { type ReactElement } from 'react';
 
-import { Grids, PhotoService } from '@/features/photos';
+import { Grids, getPhotos } from '@/features/photos';
 
 export default async function PhotosPage(): Promise<ReactElement> {
-  const photoService = new PhotoService();
-  const photos = await photoService.getPhotos();
+  const photos = await getPhotos();
 
   return (
     <div className="flex flex-col w-full items-center justify-center min-h-screen">
-      <Suspense fallback={<div className="font-['Mansalva']">Loading...</div>}>
-        <Grids photos={photos} />
-      </Suspense>
+      <Grids photos={photos} />
     </div>
   );
 }

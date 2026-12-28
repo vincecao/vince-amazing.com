@@ -1,37 +1,30 @@
 'use client';
 
-import React, { memo, useLayoutEffect } from 'react';
+import React, { memo } from 'react';
 import type { ReactElement } from 'react';
 
 import { useBackgroundActions } from '@/shared/helpers/background-store';
-import gsap from 'gsap';
+import useGsapAnimation from '@/shared/hooks/use-gsap-animation';
 
 function NameElement({ avatar }: { avatar: ReactElement }): ReactElement {
   const { setRandomBackground, setBackground } = useBackgroundActions();
 
-  useLayoutEffect(() => {
-    let ctx = gsap.context(() => {
-      gsap.set('#name', {
-        clipPath: 'circle(150% at 10% 50%)',
-      });
-      gsap
-        .timeline({
-          default: {
-            ease: 'power2',
-          },
-        })
-        .from('#profile', {
-          y: 35,
-          duration: 0.4,
-          autoAlpha: 0,
-        })
-        .from('#name', {
-          clipPath: 'circle(0% at 10% 50%)',
-          duration: 1.5,
-        });
+  useGsapAnimation((gsap) => {
+    gsap.set('#name', {
+      clipPath: 'circle(150% at 10% 50%)',
     });
-    return () => ctx.revert();
-  }, []);
+    gsap
+      .timeline({ defaults: { ease: 'power2' } })
+      .from('#profile', {
+        y: 35,
+        duration: 0.4,
+        autoAlpha: 0,
+      })
+      .from('#name', {
+        clipPath: 'circle(0% at 10% 50%)',
+        duration: 1.5,
+      });
+  });
 
   return (
     <div

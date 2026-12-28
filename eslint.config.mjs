@@ -1,6 +1,6 @@
 import next from 'eslint-config-next/core-web-vitals';
 
-export default [
+const config = [
   ...next,
   {
     rules: {
@@ -11,3 +11,5 @@ export default [
     ignores: ['dist/**', 'node_modules/**', 'next-env.d.ts'],
   },
 ];
+
+export default config;

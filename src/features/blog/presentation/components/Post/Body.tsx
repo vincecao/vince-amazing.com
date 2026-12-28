@@ -23,35 +23,32 @@ function Body({ body }: { body: PostEntry['body'] }): ReactElement {
     [body]
   );
 
-  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const rootRef = useRef<HTMLDivElement | null>(null);
 
+  /**
+   * Highlights this post's code blocks with Prism. `useLayoutEffect` is
+   * required: Prism mutates the rendered DOM (an external system React does
+   * not manage) and must run after `dangerouslySetInnerHTML` is inserted but
+   * before paint, so readers never see unhighlighted code. Scoped to this
+   * component's root — the markdown is fully rendered at mount, so no delayed
+   * re-highlight pass is needed.
+   */
   useLayoutEffect(() => {
-    const highlightCode = () => {
-      const els = document.querySelectorAll('pre code');
-      if (els.length > 0) {
-        els.forEach((el) => Prism.highlightElement(el));
-      }
-    };
-    if (timeoutRef.current) {
-      clearTimeout(timeoutRef.current);
-    }
-    highlightCode();
-    timeoutRef.current = setTimeout(highlightCode, 600);
-    return () => {
-      if (timeoutRef.current) {
-        clearTimeout(timeoutRef.current);
-      }
-    };
+    rootRef.current
+      ?.querySelectorAll('pre code')
+      .forEach((el) => Prism.highlightElement(el));
   }, [html]);
 
   return (
-    <AnimatedGsapDiv
-      type="slide-bottom-to-top"
-      distance={25}
-      delay={550}
-      className="prose prose-sm md:prose-base lg:prose-lg prose-zinc dark:prose-invert prose-h1:text-3xl prose-h1:my-8 prose-h2:text-2xl prose-h3:text-xl prose-h4:text-lg prose-h5:text-base prose-h5:font-bold"
-      dangerouslySetInnerHTML={{ __html: html }}
-    />
+    <div ref={rootRef}>
+      <AnimatedGsapDiv
+        type="slide-bottom-to-top"
+        distance={25}
+        delay={550}
+        className="prose prose-sm md:prose-base lg:prose-lg prose-zinc dark:prose-invert prose-h1:text-3xl prose-h1:my-8 prose-h2:text-2xl prose-h3:text-xl prose-h4:text-lg prose-h5:text-base prose-h5:font-bold"
+        dangerouslySetInnerHTML={{ __html: html }}
+      />
+    </div>
   );
 }
 

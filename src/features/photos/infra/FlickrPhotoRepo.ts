@@ -1,6 +1,6 @@
 import { ofetch } from 'ofetch';
 
-import { Photo, PhotoEntity, PhotoSpec } from '../domain/entities/Photo';
+import { Photo } from '../domain/entities/Photo';
 import { PhotoRepository } from '../domain/interfaces/PhotoRepository';
 
 type FlickrPhoto = {
@@ -28,7 +28,7 @@ export default class FlickrPhotoRepo implements PhotoRepository {
   private readonly apiKey: string;
   private readonly userId: string;
 
-  constructor(apiKey: string = process.env.FLICKR_API_KEY!, userId: string = process.env.FLICKR_USER_ID!) {
+  constructor(apiKey: string | undefined = process.env.FLICKR_API_KEY, userId: string | undefined = process.env.FLICKR_USER_ID) {
     if (!apiKey) {
       throw new Error('Flickr API key is required');
     }
@@ -42,32 +42,43 @@ export default class FlickrPhotoRepo implements PhotoRepository {
 
   async getPublicPhotos(): Promise<Photo[]> {
     try {
-      // Pure data access - no caching logic
-      const totalImgs = await this.getAllPhotos();
-      return totalImgs.map(this.mapFlickrPhotoToEntity);
+      const flickrPhotos = await this.getAllPhotos();
+      return flickrPhotos.map((flickrPhoto) => ({
+        id: flickrPhoto.id,
+        h: { height: flickrPhoto.height_h, width: flickrPhoto.width_h, url: flickrPhoto.url_h },
+        l: { height: flickrPhoto.height_l, width: flickrPhoto.width_l, url: flickrPhoto.url_l },
+        c: { height: flickrPhoto.height_c, width: flickrPhoto.width_c, url: flickrPhoto.url_c },
+      }));
     } catch (error) {
       console.error('FlickrPhotoRepository error:', error);
       throw new Error('Failed to fetch photos from Flickr');
     }
   }
 
-  private async getAllPhotos(limitedNumPages?: number): Promise<FlickrPhoto[]> {
-    let page = 0;
-    let totalImgs: FlickrPhoto[] = [];
-    let totalPages: number;
+  /**
+   * Fetches page 1 first to learn the total page count, then fans out the
+   * remaining pages concurrently instead of paging strictly serially.
+   */
+  private async getAllPhotos(): Promise<FlickrPhoto[]> {
+    const first = await this.getPhotosPage(1);
+    const { photo, pages } = first.photos;
 
-    do {
-      page++;
-      const response = await this.getPhotosPage(page);
-      const { photo, pages } = response.photos;
-      totalImgs = totalImgs.concat(photo);
-      totalPages = pages;
-    } while (page < (limitedNumPages || totalPages));
+    if (pages <= 1) {
+      return photo;
+    }
 
-    return totalImgs;
+    const rest = await Promise.all(
+      Array.from({ length: pages - 1 }, (_, i) => this.getPhotosPage(i + 2))
+    );
+
+    const all: FlickrPhoto[] = [...photo];
+    for (const response of rest) {
+      all.push(...response.photos.photo);
+    }
+    return all;
   }
 
-  private async getPhotosPage(page: number): Promise<FlickrResponse> {
+  private getPhotosPage(page: number): Promise<FlickrResponse> {
     const params = {
       method: 'flickr.people.getPublicPhotos',
       api_key: this.apiKey,
@@ -78,16 +89,6 @@ export default class FlickrPhotoRepo implements PhotoRepository {
       page,
     };
 
-    return await ofetch<FlickrResponse>(this.FILTER_REST_URL, { params });
+    return ofetch<FlickrResponse>(this.FILTER_REST_URL, { params });
   }
-
-  private mapFlickrPhotoToEntity(flickrPhoto: FlickrPhoto): PhotoEntity {
-    const { id, url_h, height_h, width_h, url_l, height_l, width_l, url_c, height_c, width_c } = flickrPhoto;
-
-    const h: PhotoSpec = { height: height_h, width: width_h, url: url_h };
-    const l: PhotoSpec = { height: height_l, width: width_l, url: url_l };
-    const c: PhotoSpec = { height: height_c, width: width_c, url: url_c };
-
-    return PhotoEntity.fromRaw({ id, h, l, c });
-  }
-} 
+}

@@ -6,6 +6,9 @@ import './globals.css';
 
 export const metadata: Metadata = {
   title: 'LINENG CAO | VINCEC',
+  appleWebApp: {
+    title: 'MyWebSite',
+  },
 };
 
 export default function RootLayout({
@@ -15,7 +18,6 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <meta name="apple-mobile-web-app-title" content="MyWebSite" />
       <body className="bg-zinc-100 text-zinc-900 dark:bg-zinc-900 dark:text-zinc-100 font-sans transition-all duration-300">
         <PostHogProvider>
           <Blur />

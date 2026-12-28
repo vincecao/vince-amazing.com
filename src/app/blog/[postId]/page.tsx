@@ -1,6 +1,7 @@
-import React from 'react';
 
-import { PostAdapter, Post, PostService } from '@/features/blog';
+import { notFound } from 'next/navigation';
+
+import { Post, PostAdapter, getPostById } from '@/features/blog';
 
 interface PageProps {
   params: Promise<{
@@ -11,10 +12,9 @@ interface PageProps {
 async function PostPage(props: PageProps) {
   const params = await props.params;
   const { postId } = params;
-  const postService = new PostService();
-  const post = await postService.getPostById(postId);
+  const post = await getPostById(postId);
 
-  if (!post) return null;
+  if (!post) notFound();
 
   const [, postEntry] = PostAdapter.toPostElement(post);
 

@@ -1,10 +1,10 @@
 'use client';
 
-import React, { memo, useLayoutEffect } from 'react';
+import React, { memo } from 'react';
 
 import { useBackgroundActions } from '@/shared/helpers/background-store';
+import useGsapAnimation from '@/shared/hooks/use-gsap-animation';
 import classNames from 'classnames';
-import gsap from 'gsap';
 import { usePathname } from 'next/navigation';
 
 import Link from './Link';
@@ -13,33 +13,26 @@ function Navigation() {
   const { setRandomBackground, setBackground } = useBackgroundActions();
   const pathname = usePathname();
 
-  useLayoutEffect(() => {
-    let ctx = gsap.context(() => {
-      gsap
-        .timeline({
-          default: {
-            ease: 'power2',
-          },
-        })
-        .from(['#side-nav span', '#side-nav a'], {
-          x: '10px',
-          autoAlpha: 0,
-          stagger: 0.02,
-          delay: 0.5,
-        })
-        .from('#theme-mode-btn-span', {
-          x: '10px',
-          autoAlpha: 0,
-          duration: 0.5,
-        })
-        .from('#source-code-span', {
-          x: '-10px',
-          autoAlpha: 0,
-          duration: 0.5,
-        });
-    });
-    return () => ctx.revert();
-  }, []);
+  useGsapAnimation((gsap) => {
+    gsap
+      .timeline({ defaults: { ease: 'power2' } })
+      .from(['#side-nav span', '#side-nav a'], {
+        x: '10px',
+        autoAlpha: 0,
+        stagger: 0.02,
+        delay: 0.5,
+      })
+      .from('#theme-mode-btn-span', {
+        x: '10px',
+        autoAlpha: 0,
+        duration: 0.5,
+      })
+      .from('#source-code-span', {
+        x: '-10px',
+        autoAlpha: 0,
+        duration: 0.5,
+      });
+  });
 
   return (
     <span

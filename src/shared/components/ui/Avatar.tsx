@@ -7,18 +7,16 @@ import avatarSource from '@/shared/assets/imgs/avatar.png';
 import useAppearance from '@/shared/hooks/use-appearance';
 import { motion } from 'framer-motion';
 import Image from 'next/image';
-import colors from 'tailwindcss/colors';
-
-const { zinc } = colors;
 
 function Avatar(): ReactElement {
   const { appearance } = useAppearance();
   const isDark = appearance === 'dark';
 
+  // Tailwind zinc-600/zinc-400 hex values, inlined to avoid importing the whole palette.
   const boxShadow = {
-    INITIAL: !isDark ? `5px 5px ${zinc[600]}` : `5px 5px ${zinc[400]}`,
-    HOVER: !isDark ? `3px 3px ${zinc[600]}` : `3px 3px ${zinc[400]}`,
-    TAP: !isDark ? `1.5px 1.5px ${zinc[600]}` : `1.5px 1.5px ${zinc[400]}`,
+    INITIAL: !isDark ? `5px 5px #52525b` : `5px 5px #a1a1aa`,
+    HOVER: !isDark ? `3px 3px #52525b` : `3px 3px #a1a1aa`,
+    TAP: !isDark ? `1.5px 1.5px #52525b` : `1.5px 1.5px #a1a1aa`,
   };
 
   const [disableYoyo, setDisableYoyo] = useState(false);
