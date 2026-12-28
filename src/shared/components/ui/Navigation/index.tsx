@@ -39,15 +39,16 @@ function Navigation() {
     <span
       id="side-nav"
       className={classNames(
-        'fixed top-4 right-4 md:top-8 md:right-8 md:text-2xl [writing-mode:vertical-rl] [&>*+*]:mt-3 md:[&>*+*]:mt-5 z-50 p-1 -m-1 max-h-[calc(100dvh-9rem)] leading-relaxed [&_a]:whitespace-nowrap',
+        'fixed top-4 right-4 md:top-8 md:right-8 md:text-2xl z-50 p-1 -m-1 flex flex-col items-end',
         { 'mix-blend-difference text-white text-invert': pathname.startsWith('/photos') }
       )}
       onMouseEnter={pathname === '/' ? setRandomBackground : () => {}}
       onMouseLeave={() => setBackground(null)}
     >
-      <Link href="/" className="font-chinese cursor-pointer text-lg md:text-3xl inline-block">
+      <Link href="/" className="font-chinese cursor-pointer text-lg md:text-3xl inline-block [writing-mode:vertical-rl]">
         <b>曹</b> 立能
       </Link>
+      <span className="mt-2 md:mt-3 max-h-[calc(100dvh-15rem)] [writing-mode:vertical-rl] leading-relaxed [&_a]:whitespace-nowrap [&_a+a]:mt-3 md:[&_a+a]:mt-5">
       {['/photos', '/blog'].map((link) => (
         <Link key={link} href={link}>
           {link}
@@ -71,6 +72,7 @@ function Navigation() {
       <Link href="//castable.vince-amazing.com/" target="_blank" title="Castable">
         /<span className="font-english inline-flex items-center gap-1"><span aria-hidden="true"><Castable height={18} /></span>Castable</span>
       </Link>
+      </span>
     </span>
   );
 }
