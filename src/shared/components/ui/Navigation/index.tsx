@@ -39,13 +39,13 @@ function Navigation() {
     <span
       id="side-nav"
       className={classNames(
-        'fixed top-4 right-4 md:top-8 md:right-8 md:text-2xl [writing-mode:vertical-rl] [&>*+*]:mt-3 md:[&>*+*]:mt-5 z-50 p-1 -m-1 max-h-[calc(100dvh-9rem)] leading-relaxed',
+        'fixed top-4 right-4 md:top-8 md:right-8 md:text-2xl [writing-mode:vertical-rl] [&>*+*]:mt-3 md:[&>*+*]:mt-5 z-50 p-1 -m-1 max-h-[calc(100dvh-9rem)] leading-relaxed [&_a]:whitespace-nowrap',
         { 'mix-blend-difference text-white text-invert': pathname.startsWith('/photos') }
       )}
       onMouseEnter={pathname === '/' ? setRandomBackground : () => {}}
       onMouseLeave={() => setBackground(null)}
     >
-      <Link href="/" className="font-chinese cursor-pointer text-lg md:text-3xl">
+      <Link href="/" className="font-chinese cursor-pointer text-lg md:text-3xl inline-block">
         <b>曹</b> 立能
       </Link>
       {['/photos', '/blog'].map((link) => (
