@@ -1,6 +1,16 @@
+import { CacheService } from '@/shared/infra/services/CacheService';
+
 import { Post } from '../domain/entities/Post';
 import { PostRepository } from '../domain/interfaces/PostRepository';
-import { CacheService } from '../../../shared/infra/services/CacheService';
+
+/**
+ * Rehydrates dates after the cache's JSON round-trip — a cache hit carries
+ * ISO strings, a miss carries real Dates; normalizing here keeps the domain
+ * type honest regardless of which path produced the post.
+ */
+function rehydratePost(post: Post): Post {
+  return { ...post, publishedAt: new Date(post.publishedAt) };
+}
 
 export class GetPostsUseCase {
   private readonly CACHE_KEY = 'blog:all_posts';
@@ -12,22 +22,9 @@ export class GetPostsUseCase {
 
   async execute(): Promise<Post[]> {
     try {
-      // Business decision: try cache first
-      const cachedPosts = await this.cacheService.get<Post[]>(this.CACHE_KEY);
-      if (cachedPosts) {
-        return cachedPosts;
-      }
-
-      // Get fresh data from repository
-      const posts = await this.postRepository.getAllPosts();
-      
-      // Apply business logic: sort by date, newest first
-      const sortedPosts = posts.sort((a, b) => b.publishedAt.getTime() - a.publishedAt.getTime());
-
-      // Business decision: cache the result
-      await this.cacheService.set(this.CACHE_KEY, sortedPosts, { ttl: 3600 });
-
-      return sortedPosts;
+      const posts = await this.cacheService.getOrSet(this.CACHE_KEY, () => this.postRepository.getAllPosts());
+      // Business logic: sort by date, newest first
+      return posts.map(rehydratePost).toSorted((a, b) => b.publishedAt.getTime() - a.publishedAt.getTime());
     } catch (error) {
       console.error('Failed to get posts:', error);
       throw new Error('Unable to retrieve posts');
@@ -42,31 +39,16 @@ export class GetPostByIdUseCase {
   ) {}
 
   async execute(id: string): Promise<Post | null> {
+    if (!id || id.trim() === '') {
+      throw new Error('Post ID is required');
+    }
+
     try {
-      // Business validation
-      if (!id || id.trim() === '') {
-        throw new Error('Post ID is required');
-      }
-
-      // Business decision: try cache first
-      const cacheKey = `blog:post:${id}`;
-      const cachedPost = await this.cacheService.get<Post>(cacheKey);
-      if (cachedPost) {
-        return cachedPost;
-      }
-
-      // Get fresh data from repository
-      const post = await this.postRepository.getPostById(id);
-
-      // Business decision: cache the result if post exists
-      if (post) {
-        await this.cacheService.set(cacheKey, post, { ttl: 3600 });
-      }
-
-      return post;
+      const post = await this.cacheService.getOrSet(`blog:post:${id}`, () => this.postRepository.getPostById(id));
+      return post ? rehydratePost(post) : null;
     } catch (error) {
       console.error('Failed to get post by id:', error);
       throw new Error('Unable to retrieve post');
     }
   }
-} 
+}

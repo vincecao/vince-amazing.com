@@ -2,6 +2,14 @@
 const nextConfig = {
   reactStrictMode: true,
   distDir: 'dist',
+  images: {
+    remotePatterns: [
+      {
+        protocol: 'https',
+        hostname: 'live.staticflickr.com',
+      },
+    ],
+  },
   async rewrites() {
     return [
       {

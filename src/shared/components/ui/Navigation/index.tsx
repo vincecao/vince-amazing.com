@@ -1,11 +1,11 @@
 'use client';
 
-import React, { memo, useLayoutEffect } from 'react';
+import React, { memo } from 'react';
 
 import { useBackgroundActions } from '@/shared/helpers/background-store';
-import classNames from 'classnames';
 import { Castable } from '..';
-import gsap from 'gsap';
+import useGsapAnimation from '@/shared/hooks/use-gsap-animation';
+import classNames from 'classnames';
 import { usePathname } from 'next/navigation';
 
 import Link from './Link';
@@ -14,50 +14,38 @@ function Navigation() {
   const { setRandomBackground, setBackground } = useBackgroundActions();
   const pathname = usePathname();
 
-  /**
-   * Required: runs before paint so the GSAP intro animation starts from a
-   * clean DOM state (no flash of un-animated nav). Cleanup reverts the
-   * context on unmount/hot-reload.
-   */
-  useLayoutEffect(() => {
-    let ctx = gsap.context(() => {
-      gsap
-        .timeline({
-          default: {
-            ease: 'power2',
-          },
-        })
-        .from(['#side-nav span', '#side-nav a'], {
-          x: '10px',
-          autoAlpha: 0,
-          stagger: 0.02,
-          delay: 0.5,
-        })
-        .from('#theme-mode-btn-span', {
-          x: '10px',
-          autoAlpha: 0,
-          duration: 0.5,
-        })
-        .from('#source-code-span', {
-          x: '-10px',
-          autoAlpha: 0,
-          duration: 0.5,
-        });
-    });
-    return () => ctx.revert();
-  }, []);
+  useGsapAnimation((gsap) => {
+    gsap
+      .timeline({ defaults: { ease: 'power2' } })
+      .from(['#side-nav span', '#side-nav a'], {
+        x: '10px',
+        autoAlpha: 0,
+        stagger: 0.02,
+        delay: 0.5,
+      })
+      .from('#theme-mode-btn-span', {
+        x: '10px',
+        autoAlpha: 0,
+        duration: 0.5,
+      })
+      .from('#source-code-span', {
+        x: '-10px',
+        autoAlpha: 0,
+        duration: 0.5,
+      });
+  });
 
   return (
     <span
       id="side-nav"
       className={classNames(
-        'fixed top-4 right-4 md:top-8 md:right-8 md:text-2xl [writing-mode:vertical-lr] space-y-3 md:space-y-5 z-50 p-1 -m-1',
+        'fixed top-4 right-4 md:top-8 md:right-8 md:text-2xl z-50 p-1 -m-1 [writing-mode:vertical-rl] max-h-[calc(100dvh-5rem)] leading-relaxed [&_a]:whitespace-nowrap [&>*+*]:mt-3 md:[&>*+*]:mt-5',
         { 'mix-blend-difference text-white text-invert': pathname.startsWith('/photos') }
       )}
       onMouseEnter={pathname === '/' ? setRandomBackground : () => {}}
       onMouseLeave={() => setBackground(null)}
     >
-      <Link href="/" className="font-chinese cursor-pointer text-lg md:text-3xl">
+      <Link href="/" className="font-chinese cursor-pointer text-lg md:text-3xl inline-block">
         <b>曹</b> 立能
       </Link>
       {['/photos', '/blog'].map((link) => (

@@ -9,8 +9,9 @@ import { PostHogProvider as PHProvider } from 'posthog-js/react';
 
 export default function PostHogProvider({ children }: { children: React.ReactNode }) {
   /**
-   * Required: third-party SDK init is an external side effect with no
-   * renderable output; runs once after mount (posthog-js is client-only).
+   * Initializes the PostHog client once on mount. `useEffect` is required:
+   * `posthog.init` mutates a third-party SDK singleton (an external system)
+   * and must not run during SSR or render.
    */
   useEffect(() => {
     posthog.init(process.env.NEXT_PUBLIC_POSTHOG_KEY as string, {
@@ -35,8 +36,11 @@ function PostHogPageView() {
   const posthog = usePostHog();
 
   /**
-   * Required: captures a PostHog $pageview on route change — an external
-   * analytics side effect driven by router state, not render output.
+   * Captures a `$pageview` on every client-side navigation. `useEffect` is
+   * required: pageviews are a side effect of reacting to an external
+   * navigation system (the router), not derivable render output, and the
+   * beacon must not fire during render (it would double-fire in StrictMode
+   * and on re-renders unrelated to navigation).
    */
   useEffect(() => {
     if (pathname && posthog) {

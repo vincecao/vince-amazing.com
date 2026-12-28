@@ -2,7 +2,7 @@ import { readFile, readdir } from 'fs/promises';
 import matter from 'gray-matter';
 import { join } from 'path';
 
-import { Post, PostEntity } from '../domain/entities/Post';
+import { Post, postFromMarkdown } from '../domain/entities/Post';
 import { PostRepository } from '../domain/interfaces/PostRepository';
 
 export default class FilePostRepo implements PostRepository {
@@ -44,7 +44,7 @@ export default class FilePostRepo implements PostRepository {
       // Store raw markdown content, not HTML - this will be processed in the UI layer
       const rawMarkdownContent = content;
 
-      return PostEntity.fromMarkdown(id, frontMatter, rawMarkdownContent);
+      return postFromMarkdown(id, frontMatter, rawMarkdownContent);
     } catch (error) {
       console.error(`Error reading post ${id}:`, error);
       return null;

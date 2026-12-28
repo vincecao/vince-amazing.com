@@ -1,93 +1,64 @@
-import { RedisClientType, createClient } from 'redis';
+import { connectRedisClient, RedisClient } from '../redis-client';
 
-const REDIS_CONNECT_TIMEOUT_MS = 3000;
-/** Socket-level connect cap: slightly under the caller timeout so the socket is destroyed first. */
-const REDIS_SOCKET_CONNECT_TIMEOUT_MS = 2500;
-/** How long to wait before retrying a failed Redis connection. */
-const REDIS_RETRY_COOLDOWN_MS = 30_000;
-
-/**
- * Connects a Redis client with a bounded timeout.
- * On failure the client is disconnected and the error rethrown so callers
- * can degrade gracefully (e.g. builds without Redis).
- */
-export async function connectRedisClient(url?: string): Promise<RedisClientType> {
-  const client: RedisClientType = createClient({
-    url,
-    socket: {
-      connectTimeout: REDIS_SOCKET_CONNECT_TIMEOUT_MS,
-      reconnectStrategy: (retries) => (retries > 2 ? new Error('Redis reconnect limit') : 100 * retries),
-    },
-  });
-  const { promise: timeout, reject: rejectTimeout } = Promise.withResolvers<never>();
-  const timer = setTimeout(() => rejectTimeout(new Error('Redis connect timeout')), REDIS_CONNECT_TIMEOUT_MS);
-  try {
-    await Promise.race([client.connect(), timeout]);
-  } catch (error) {
-    try { await client.disconnect(); } catch { /* ignore */ }
-    throw error;
-  } finally {
-    clearTimeout(timer);
-  }
-  return client;
-}
+export const DEFAULT_CACHE_TTL_SECONDS = 3600; // 1 hour
 
 export interface CacheService {
   get<T>(key: string): Promise<T | null>;
   set<T>(key: string, value: T, options?: { ttl?: number }): Promise<void>;
+  getOrSet<T>(key: string, fetcher: () => Promise<T>, options?: { ttl?: number }): Promise<T>;
   delete(key: string): Promise<void>;
 }
 
+function reportCacheError(operation: string, error: unknown): void {
+  console.error(`Cache ${operation} error:`, error);
+}
+
+/** How long to wait before retrying a failed Redis connection. */
+const REDIS_RETRY_COOLDOWN_MS = 30_000;
+
 export class RedisCacheService implements CacheService {
-  private client: RedisClientType | null = null;
-
-  constructor(
-    private redisUrl?: string,
-    private defaultTtl: number = 3600 // 1 hour default
-  ) {}
-
-  private connecting: Promise<RedisClientType> | null = null;
+  private client: RedisClient | null = null;
+  private connecting: Promise<RedisClient> | null = null;
   private lastConnectFailedAt = 0;
+  /** Single-flight dedupe: concurrent cold-cache fetches share one fetcher run. */
+  private inflight = new Map<string, Promise<unknown>>();
 
-  private async getClient(): Promise<RedisClientType> {
+  constructor(private redisUrl?: string) {}
+
+  private async getClient(): Promise<RedisClient> {
     if (this.client) {
       return this.client;
     }
-    const now = Date.now();
-    if (now - this.lastConnectFailedAt < REDIS_RETRY_COOLDOWN_MS) {
-      throw new Error('Redis connection unavailable');
+    if (Date.now() - this.lastConnectFailedAt < REDIS_RETRY_COOLDOWN_MS) {
+      throw new Error('Redis unavailable (cooldown)');
     }
-    // Single-flight: concurrent cold callers share one connect attempt
-    this.connecting ??= connectRedisClient(this.redisUrl || process.env.REDIS_URL)
-      .then((client) => {
+    // Dedupe concurrent connect attempts onto one promise.
+    this.connecting ??= connectRedisClient(this.redisUrl).then(
+      (client) => {
         this.client = client;
         return client;
-      })
-      .catch((error) => {
+      },
+      (error) => {
         this.lastConnectFailedAt = Date.now();
         throw error;
-      })
-      .finally(() => {
-        this.connecting = null;
-      });
-    return this.connecting;
-  }
-
-  private reviveDates(key: string, value: any): any {
-    // Convert ISO date strings back to Date objects
-    if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(value)) {
-      return new Date(value);
+      }
+    );
+    try {
+      return await this.connecting;
+    } finally {
+      this.connecting = null;
     }
-    return value;
   }
 
   async get<T>(key: string): Promise<T | null> {
     try {
       const client = await this.getClient();
       const value = await client.get(key);
-      return value ? JSON.parse(value, this.reviveDates) : null;
+      // Plain JSON round-trip — rehydrating domain types (e.g. Dates) is the
+      // consumer's job, the generic cache must not know about them.
+      return value ? (JSON.parse(value) as T) : null;
     } catch (error) {
-      console.error('Cache get error:', error);
+      reportCacheError('get', error);
       return null;
     }
   }
@@ -95,11 +66,39 @@ export class RedisCacheService implements CacheService {
   async set<T>(key: string, value: T, options?: { ttl?: number }): Promise<void> {
     try {
       const client = await this.getClient();
-      const ttl = options?.ttl || this.defaultTtl;
-      await client.set(key, JSON.stringify(value), { EX: ttl });
+      await client.set(key, JSON.stringify(value), { EX: options?.ttl ?? DEFAULT_CACHE_TTL_SECONDS });
     } catch (error) {
-      console.error('Cache set error:', error);
+      reportCacheError('set', error);
     }
+  }
+
+  /**
+   * Read-through cache helper: returns the cached value when present,
+   * otherwise runs `fetcher` and caches the result. Null/undefined results
+   * are not cached so a missing entity keeps hitting the source.
+   */
+  async getOrSet<T>(key: string, fetcher: () => Promise<T>, options?: { ttl?: number }): Promise<T> {
+    const cached = await this.get<T>(key);
+    if (cached !== null) {
+      return cached;
+    }
+    const existing = this.inflight.get(key) as Promise<T> | undefined;
+    if (existing) {
+      return existing;
+    }
+    const pending = (async () => {
+      try {
+        const value = await fetcher();
+        if (value !== null && value !== undefined) {
+          await this.set(key, value, options);
+        }
+        return value;
+      } finally {
+        this.inflight.delete(key);
+      }
+    })();
+    this.inflight.set(key, pending);
+    return pending;
   }
 
   async delete(key: string): Promise<void> {
@@ -107,15 +106,10 @@ export class RedisCacheService implements CacheService {
       const client = await this.getClient();
       await client.del(key);
     } catch (error) {
-      console.error('Cache delete error:', error);
+      reportCacheError('delete', error);
     }
   }
+}
 
-  async disconnect(): Promise<void> {
-    if (this.client) {
-      await this.client.disconnect();
-      this.client = null;
-    }
-    this.lastConnectFailedAt = 0;
-  }
-} 
+/** Shared cache instance for all server-side use cases. */
+export const cacheService = new RedisCacheService();

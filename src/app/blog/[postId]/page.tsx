@@ -1,19 +1,46 @@
-import React from 'react';
 
-import { PostAdapter, Post, PostService } from '@/features/blog';
+import type { Metadata } from 'next';
+
+import { notFound } from 'next/navigation';
+
+import { Post, PostAdapter, getPostById } from '@/features/blog';
 
 interface PageProps {
-  params: {
+  params: Promise<{
     postId: string;
+  }>;
+}
+
+export async function generateMetadata(props: PageProps): Promise<Metadata> {
+  const { postId } = await props.params;
+  const post = await getPostById(postId);
+  if (!post) return {};
+
+  const description =
+    post.excerpt ?? post.content.replace(/[#*_`>\[\]]/g, '').replace(/\s+/g, ' ').trim().slice(0, 160);
+
+  return {
+    title: post.title,
+    description,
+    alternates: { canonical: `/blog/${post.id}` },
+    openGraph: {
+      title: post.title,
+      description,
+      type: 'article',
+      publishedTime: post.publishedAt.toISOString(),
+      authors: ['Lineng Cao'],
+      tags: post.tags,
+    },
+    twitter: { card: 'summary', title: post.title, description },
   };
 }
 
-async function PostPage({ params }: PageProps) {
+async function PostPage(props: PageProps) {
+  const params = await props.params;
   const { postId } = params;
-  const postService = new PostService();
-  const post = await postService.getPostById(postId);
+  const post = await getPostById(postId);
 
-  if (!post) return null;
+  if (!post) notFound();
 
   const [, postEntry] = PostAdapter.toPostElement(post);
 
