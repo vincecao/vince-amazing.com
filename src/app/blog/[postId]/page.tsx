@@ -3,12 +3,13 @@ import React from 'react';
 import { PostAdapter, Post, PostService } from '@/features/blog';
 
 interface PageProps {
-  params: {
+  params: Promise<{
     postId: string;
-  };
+  }>;
 }
 
-async function PostPage({ params }: PageProps) {
+async function PostPage(props: PageProps) {
+  const params = await props.params;
   const { postId } = params;
   const postService = new PostService();
   const post = await postService.getPostById(postId);

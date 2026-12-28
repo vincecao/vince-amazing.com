@@ -5,7 +5,6 @@ module.exports = {
     "./src/shared/components/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/features/**/presentation/components/**/*.{js,ts,jsx,tsx,mdx}",
   ],
-  darkMode: "class",
   theme: {
     extend: {
       fontFamily: {
@@ -24,12 +23,5 @@ module.exports = {
       },
     },
   },
-  variants: {
-    opacity: ["hover", "disabled", "focus"],
-    cursor: ["hover", "disabled", "focus"],
-  },
   plugins: [require("@tailwindcss/typography")],
-  corePlugins: {
-    float: false,
-  },
 };

@@ -19,7 +19,7 @@ import { PostEntry } from '../../adapters/PostAdapter';
 
 function Body({ body }: { body: PostEntry['body'] }): ReactElement {
   const html = useMemo(
-    () => DOMPurify.sanitize(marked.parse(body.replace(/^[\u200B\u200C\u200D\u200E\u200F\uFEFF]/, ''))),
+    () => DOMPurify.sanitize(marked.parse(body.replace(/^[\u200B\u200C\u200D\u200E\u200F\uFEFF]/, ''), { async: false })),
     [body]
   );
 

@@ -7,7 +7,9 @@ import avatarSource from '@/shared/assets/imgs/avatar.png';
 import useAppearance from '@/shared/hooks/use-appearance';
 import { motion } from 'framer-motion';
 import Image from 'next/image';
-import { zinc } from 'tailwindcss/colors';
+import colors from 'tailwindcss/colors';
+
+const { zinc } = colors;
 
 function Avatar(): ReactElement {
   const { appearance } = useAppearance();

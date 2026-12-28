@@ -1,6 +1,6 @@
 'use client';
 
-import { useLayoutEffect, useState } from 'react';
+import { useLayoutEffect, useSyncExternalStore } from 'react';
 import { createWithEqualityFn as create } from 'zustand/traditional';
 import { shallow } from 'zustand/shallow';
 
@@ -53,16 +53,16 @@ const useAppearanceStore = create<AppearanceStore>((set) => ({
   \}
  */
 export default function useAppearance() {
-  const [mounted, setMounted] = useState(false);
+  // Handle hydration mismatch: false during SSR, true on the client
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
   const [appearance, toggleAppearance, resetAppearance] = useAppearanceStore(
     (s: AppearanceStore) => [s.appearance, s.toggleAppearance, s.resetAppearance],
     shallow
   );
-
-  // Handle hydration mismatch
-  useLayoutEffect(() => {
-    setMounted(true);
-  }, []);
 
   useLayoutEffect(() => {
     if (appearance === 'light') {

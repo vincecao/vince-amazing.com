@@ -4,10 +4,8 @@ import path from 'path';
 
 const POSTS_DIR = path.join(process.cwd(), 'app/blog/_posts');
 
-export async function GET(
-  request: Request,
-  { params }: { params: { postId: string } }
-) {
+export async function GET(request: Request, props: { params: Promise<{ postId: string }> }) {
+  const params = await props.params;
   try {
     const filePath = path.join(POSTS_DIR, `${params.postId}.md`);
     if (!fs.existsSync(filePath)) {
