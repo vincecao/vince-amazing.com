@@ -81,7 +81,7 @@ function Navigation() {
         /github
       </Link>
       <Link href="//castable.vince-amazing.com/" target="_blank" title="Castable">
-        /<span className="font-english inline-flex items-center gap-1"><span aria-hidden="true"><Castable height={18} /></span>Castable</span>
+        /<span className="font-castable font-semibold tracking-tight inline-flex items-center gap-1"><span aria-hidden="true"><Castable height={18} /></span>Castable</span>
       </Link>
     </span>
   );

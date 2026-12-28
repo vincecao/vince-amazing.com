@@ -11,6 +11,7 @@ module.exports = {
       fontFamily: {
         chinese: ["CloudKaiXingGBK"],
         english: ["Mansalva"],
+        castable: ["Inter", "system-ui", "sans-serif"],
         mono: ["0xProto"],
         serif: ["Vollkorn"],
         sans: ["Noto Sans", "sans-serif"],
