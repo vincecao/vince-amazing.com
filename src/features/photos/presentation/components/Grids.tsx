@@ -11,7 +11,10 @@ import Grid from './Grid';
 const GRID_SIZE = 16;
 
 function Grids({ photos }: { photos: Photo[] }) {
-  const [shuffledPhotos, setShuffledPhotos] = useState(() => shuffle(photos));
+  // Initial order comes pre-shuffled from the server — shuffling here in the
+  // initializer would produce a different order during SSR vs hydration and
+  // mismatch the tree. State exists only for the Shuffle button.
+  const [shuffledPhotos, setShuffledPhotos] = useState(photos);
 
   return (
     <>

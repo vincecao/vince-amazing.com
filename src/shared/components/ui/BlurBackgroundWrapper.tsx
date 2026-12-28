@@ -3,11 +3,9 @@
 import { memo, useEffect } from 'react';
 
 import { useBackground } from '@/shared/helpers/background-store';
-import BACKDROP_IMAGE_IDS from '@/shared/consts/backdrop-image-ids.json';
+import { BACKDROP_URLS } from '@/shared/helpers/backdrop-url';
 import { AnimatePresence, motion } from 'framer-motion';
 import { usePathname } from 'next/navigation';
-
-const backdropUrl = (id: string) => `https://live.staticflickr.com/${id}.jpg`;
 
 const BlurBackground = memo(({ fast }: { fast?: boolean }) => {
   const background = useBackground();
@@ -49,9 +47,9 @@ function BlurBackgroundWrapper() {
    */
   useEffect(() => {
     if (pathname !== '/') return;
-    const warm = () => BACKDROP_IMAGE_IDS.forEach((id) => {
+    const warm = () => BACKDROP_URLS.forEach((url) => {
       const img = new Image();
-      img.src = backdropUrl(id);
+      img.src = url;
     });
     // Safari lacks requestIdleCallback — fall back to a deferred timeout.
     const { requestIdleCallback: ric, cancelIdleCallback: cic } = window as Partial<Window>;

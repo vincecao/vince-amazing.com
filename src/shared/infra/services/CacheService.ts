@@ -13,18 +13,6 @@ function reportCacheError(operation: string, error: unknown): void {
   console.error(`Cache ${operation} error:`, error);
 }
 
-/**
- * Revives ISO date strings back into Date objects, but only for the
- * `publishedAt` field — blindly converting every ISO-looking string would
- * corrupt post bodies that happen to start with a timestamp.
- */
-function reviveDates(key: string, value: unknown): unknown {
-  if (key === 'publishedAt' && typeof value === 'string') {
-    return new Date(value);
-  }
-  return value;
-}
-
 /** How long to wait before retrying a failed Redis connection. */
 const REDIS_RETRY_COOLDOWN_MS = 30_000;
 
@@ -32,6 +20,8 @@ export class RedisCacheService implements CacheService {
   private client: RedisClient | null = null;
   private connecting: Promise<RedisClient> | null = null;
   private lastConnectFailedAt = 0;
+  /** Single-flight dedupe: concurrent cold-cache fetches share one fetcher run. */
+  private inflight = new Map<string, Promise<unknown>>();
 
   constructor(private redisUrl?: string) {}
 
@@ -64,7 +54,9 @@ export class RedisCacheService implements CacheService {
     try {
       const client = await this.getClient();
       const value = await client.get(key);
-      return value ? (JSON.parse(value, reviveDates) as T) : null;
+      // Plain JSON round-trip — rehydrating domain types (e.g. Dates) is the
+      // consumer's job, the generic cache must not know about them.
+      return value ? (JSON.parse(value) as T) : null;
     } catch (error) {
       reportCacheError('get', error);
       return null;
@@ -90,11 +82,23 @@ export class RedisCacheService implements CacheService {
     if (cached !== null) {
       return cached;
     }
-    const value = await fetcher();
-    if (value !== null && value !== undefined) {
-      await this.set(key, value, options);
+    const existing = this.inflight.get(key) as Promise<T> | undefined;
+    if (existing) {
+      return existing;
     }
-    return value;
+    const pending = (async () => {
+      try {
+        const value = await fetcher();
+        if (value !== null && value !== undefined) {
+          await this.set(key, value, options);
+        }
+        return value;
+      } finally {
+        this.inflight.delete(key);
+      }
+    })();
+    this.inflight.set(key, pending);
+    return pending;
   }
 
   async delete(key: string): Promise<void> {

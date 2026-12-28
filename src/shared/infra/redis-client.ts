@@ -16,7 +16,11 @@ export async function connectRedisClient(redisUrl: string | undefined = process.
     url: redisUrl,
     socket: {
       connectTimeout: REDIS_SOCKET_CONNECT_TIMEOUT_MS,
-      reconnectStrategy: (retries) => (retries > 2 ? new Error('Redis reconnect limit') : 100 * retries),
+      // Never give up after an established connection drops: capped backoff keeps
+      // retrying in the background so a transient outage can't silently disable
+      // caching for the process lifetime. The initial connect is still bounded
+      // by the timeout race below.
+      reconnectStrategy: (retries) => Math.min(100 * retries, 3000),
     },
   });
   const { promise: timeout, reject: rejectTimeout } = Promise.withResolvers<never>();

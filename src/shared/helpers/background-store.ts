@@ -1,7 +1,7 @@
 'use client';
 
 import { create } from 'zustand';
-import BACKDROP_IMAGE_IDS from '../consts/backdrop-image-ids.json';
+import { BACKDROP_URLS } from './backdrop-url';
 
 type BackgroundState = {
   background: string | null;
@@ -15,7 +15,7 @@ type BackgroundState = {
 const useBackgroundStore = create<BackgroundState>((set, get) => ({
   background: null,
   /** @todo: fetch from updated API */
-  availableUrls: BACKDROP_IMAGE_IDS.map((id) => `https://live.staticflickr.com/${id}.jpg`),
+  availableUrls: BACKDROP_URLS,
   actions: {
     setRandomBackground: () => {
       const { availableUrls } = get();

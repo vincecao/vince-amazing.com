@@ -43,7 +43,10 @@ export default class FlickrPhotoRepo implements PhotoRepository {
   async getPublicPhotos(): Promise<Photo[]> {
     try {
       const flickrPhotos = await this.getAllPhotos();
-      return flickrPhotos.map((flickrPhoto) => ({
+      // Flickr omits sizes larger than the original — photos without a complete
+      // `c` spec can't satisfy the Photo contract (next/image requires concrete
+      // dimensions), so drop them at the boundary instead of crashing downstream.
+      return flickrPhotos.filter((flickrPhoto) => flickrPhoto.url_c && flickrPhoto.width_c && flickrPhoto.height_c).map((flickrPhoto) => ({
         id: flickrPhoto.id,
         h: { height: flickrPhoto.height_h, width: flickrPhoto.width_h, url: flickrPhoto.url_h },
         l: { height: flickrPhoto.height_l, width: flickrPhoto.width_l, url: flickrPhoto.url_l },

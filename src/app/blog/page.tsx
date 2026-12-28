@@ -1,5 +1,9 @@
 import { PostAdapter, Posts, getPosts } from '@/features/blog';
 
+// Rendered per request — same reasoning as /photos: the Redis cache only
+// earns its keep when pages are served at runtime, not baked at build time.
+export const dynamic = 'force-dynamic';
+
 export default async function BlogPage() {
   const posts = await getPosts();
   const postEls = PostAdapter.toPostElements(posts);
