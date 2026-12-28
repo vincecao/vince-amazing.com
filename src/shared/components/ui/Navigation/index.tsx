@@ -39,7 +39,7 @@ function Navigation() {
     <span
       id="side-nav"
       className={classNames(
-        'fixed top-4 right-4 md:top-8 md:right-8 md:text-2xl [writing-mode:vertical-lr] space-y-3 md:space-y-5 z-50 p-1 -m-1',
+        'fixed top-4 right-4 md:top-8 md:right-8 md:text-2xl [writing-mode:vertical-lr] [&>*+*]:mt-3 md:[&>*+*]:mt-5 z-50 p-1 -m-1',
         { 'mix-blend-difference text-white text-invert': pathname.startsWith('/photos') }
       )}
       onMouseEnter={pathname === '/' ? setRandomBackground : () => {}}
