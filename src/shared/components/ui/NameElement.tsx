@@ -9,6 +9,10 @@ import gsap from 'gsap';
 function NameElement({ avatar }: { avatar: ReactElement }): ReactElement {
   const { setRandomBackground, setBackground } = useBackgroundActions();
 
+  /**
+   * Required: GSAP clip-path/opacity intro must be applied before first
+   * paint to avoid a visible flash; cleanup reverts the tween context.
+   */
   useLayoutEffect(() => {
     let ctx = gsap.context(() => {
       gsap.set('#name', {

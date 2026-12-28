@@ -14,6 +14,11 @@ function Navigation() {
   const { setRandomBackground, setBackground } = useBackgroundActions();
   const pathname = usePathname();
 
+  /**
+   * Required: runs before paint so the GSAP intro animation starts from a
+   * clean DOM state (no flash of un-animated nav). Cleanup reverts the
+   * context on unmount/hot-reload.
+   */
   useLayoutEffect(() => {
     let ctx = gsap.context(() => {
       gsap
@@ -76,7 +81,7 @@ function Navigation() {
         /github
       </Link>
       <Link href="//castable.vince-amazing.com/" target="_blank" title="Castable">
-        /<span className="font-english inline-flex items-center gap-1"><Castable height={18} />Castable</span>
+        /<span className="font-english inline-flex items-center gap-1"><span aria-hidden="true"><Castable height={18} /></span>Castable</span>
       </Link>
     </span>
   );

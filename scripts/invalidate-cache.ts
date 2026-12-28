@@ -1,5 +1,7 @@
 import dotenv from 'dotenv';
-import { createClient, RedisClientType } from 'redis';
+import type { RedisClientType } from 'redis';
+
+import { connectRedisClient } from '../src/shared/infra/services/CacheService';
 
 dotenv.config();
 
@@ -17,13 +19,7 @@ class PostsCacheInvalidator {
 
   private async getClient(): Promise<RedisClientType> {
     if (!this.client) {
-      const client: RedisClientType = createClient({
-        url: this.redisUrl || process.env.REDIS_URL,
-      });
-      const { promise: timeout, reject: rejectTimeout } = Promise.withResolvers<never>();
-      setTimeout(() => rejectTimeout(new Error('Redis connect timeout')), 3000);
-      await Promise.race([client.connect(), timeout]);
-      this.client = client;
+      this.client = await connectRedisClient(this.redisUrl || process.env.REDIS_URL);
     }
     return this.client;
   }

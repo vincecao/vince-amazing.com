@@ -25,6 +25,11 @@ function Body({ body }: { body: PostEntry['body'] }): ReactElement {
 
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
 
+  /**
+   * Required: Prism highlighting mutates the rendered <pre><code> DOM after
+   * hydration; runs pre-paint plus once after late-mounting nodes settle.
+   * Timeout is cleared on cleanup to avoid highlighting an unmounted tree.
+   */
   useLayoutEffect(() => {
     const highlightCode = () => {
       const els = document.querySelectorAll('pre code');

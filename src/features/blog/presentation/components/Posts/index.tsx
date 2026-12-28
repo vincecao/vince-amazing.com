@@ -12,6 +12,10 @@ interface PostListProps {
 }
 
 function PostList({ posts }: PostListProps): ReactElement {
+  /**
+   * Required: staggered GSAP reveal must run before paint; cleanup reverts
+   * the animation context on unmount.
+   */
   useLayoutEffect(() => {
     let ctx = gsap.context(() => {
       gsap

@@ -59,11 +59,19 @@ export default function useAppearance() {
     shallow
   );
 
-  // Handle hydration mismatch
+  /**
+   * Required: marks client mount before paint so theme-dependent rendering
+   * never flashes the SSR default.
+   */
   useLayoutEffect(() => {
     setMounted(true);
   }, []);
 
+  /**
+   * Required: syncs the `dark` class on <html> with the appearance store;
+   * must run pre-paint to avoid a theme flash. Not convertible to render
+   * output because it mutates a DOM node outside React's tree.
+   */
   useLayoutEffect(() => {
     if (appearance === 'light') {
       document.documentElement.classList.remove('dark');
