@@ -4,6 +4,7 @@ import React, { memo, useLayoutEffect } from 'react';
 
 import { useBackgroundActions } from '@/shared/helpers/background-store';
 import classNames from 'classnames';
+import { Castable } from '..';
 import gsap from 'gsap';
 import { usePathname } from 'next/navigation';
 
@@ -74,8 +75,8 @@ function Navigation() {
       <Link href="//github.com/vincecao" target="_blank" title="GitHub">
         /github
       </Link>
-      <Link href="//book-n-cast.vercel.app/" target="_blank" title="Book&Cast">
-        /<span className="font-['Shadows_Into_Light']">Book&Cast</span>
+      <Link href="//castable.vince-amazing.com/" target="_blank" title="Castable">
+        /<span className="font-english inline-flex items-center gap-1"><Castable height={18} />Castable</span>
       </Link>
     </span>
   );
