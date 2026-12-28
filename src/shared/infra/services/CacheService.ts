@@ -14,12 +14,28 @@ export class RedisCacheService implements CacheService {
     private defaultTtl: number = 3600 // 1 hour default
   ) {}
 
+  private connectFailed = false;
+
   private async getClient(): Promise<RedisClientType> {
+    if (this.connectFailed) {
+      throw new Error('Redis connection unavailable');
+    }
     if (!this.client) {
-      this.client = createClient({
+      const client: RedisClientType = createClient({
         url: this.redisUrl || process.env.REDIS_URL,
       });
-      await this.client.connect();
+      try {
+        // Bound the connect attempt so builds/prerender don't hang when Redis is unreachable
+        const { promise: timeout, reject: rejectTimeout } = Promise.withResolvers<never>();
+        setTimeout(() => rejectTimeout(new Error('Redis connect timeout')), 3000);
+        await Promise.race([client.connect(), timeout]);
+      } catch (error) {
+        this.connectFailed = true;
+        this.client = null;
+        try { client.disconnect(); } catch { /* ignore */ }
+        throw error;
+      }
+      this.client = client;
     }
     return this.client;
   }

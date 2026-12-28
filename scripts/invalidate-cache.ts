@@ -17,10 +17,13 @@ class PostsCacheInvalidator {
 
   private async getClient(): Promise<RedisClientType> {
     if (!this.client) {
-      this.client = createClient({
+      const client: RedisClientType = createClient({
         url: this.redisUrl || process.env.REDIS_URL,
       });
-      await this.client.connect();
+      const { promise: timeout, reject: rejectTimeout } = Promise.withResolvers<never>();
+      setTimeout(() => rejectTimeout(new Error('Redis connect timeout')), 3000);
+      await Promise.race([client.connect(), timeout]);
+      this.client = client;
     }
     return this.client;
   }
@@ -76,8 +79,9 @@ async function main() {
     console.log('✅ Cache invalidation completed!');
     process.exit(0);
   } catch (error) {
-    console.error('❌ Failed to invalidate cache:', error);
-    process.exit(1);
+    // Non-fatal: cache invalidation is best-effort during builds (e.g. Redis may be unavailable on CI/Vercel)
+    console.warn('⚠️ Cache invalidation skipped:', error);
+    process.exit(0);
   } finally {
     await cacheInvalidator.disconnect();
   }
