@@ -1,4 +1,12 @@
+import type { Metadata } from 'next';
+
 import { PostAdapter, Posts, getPosts } from '@/features/blog';
+
+export const metadata: Metadata = {
+  title: 'Blog',
+  description: 'Engineering writing by Lineng Cao — notes on software, systems, and building things like Castable.',
+  alternates: { canonical: '/blog' },
+};
 
 // Rendered per request — same reasoning as /photos: the Redis cache only
 // earns its keep when pages are served at runtime, not baked at build time.

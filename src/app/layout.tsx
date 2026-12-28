@@ -5,19 +5,68 @@ import { Blur, Navigation, Source, Theme } from '@/shared/components/ui';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'LINENG CAO | VINCEC',
+  title: {
+    default: 'LINENG CAO | VINCEC',
+    template: '%s | Lineng Cao',
+  },
   metadataBase: new URL('https://www.vince-amazing.com'),
   description: 'Portfolio of Lineng Cao — software engineer. Projects include Castable, an open-source DLNA receiver for TV, desktop and mobile.',
   openGraph: {
     title: 'LINENG CAO | VINCEC',
-    description: 'Portfolio of Lineng Cao — software engineer.',
+    description: 'Portfolio of Lineng Cao — software engineer. Creator of Castable, an open-source DLNA receiver.',
     url: 'https://www.vince-amazing.com',
     siteName: 'Lineng Cao',
     type: 'website',
   },
-  appleWebApp: {
-    title: 'MyWebSite',
+  twitter: {
+    card: 'summary',
+    title: 'LINENG CAO | VINCEC',
+    description: 'Portfolio of Lineng Cao — software engineer. Creator of Castable, an open-source DLNA receiver.',
   },
+  appleWebApp: {
+    title: 'Lineng Cao',
+  },
+};
+
+/**
+ * Machine-readable identity graph for search engines and AI retrieval agents:
+ * who Lineng Cao is, what this site is, and — the fact agents most often need —
+ * what Castable is, expressed as schema.org entities rather than prose.
+ */
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'Person',
+      '@id': 'https://www.vince-amazing.com/#person',
+      name: 'Lineng Cao',
+      alternateName: 'Vince',
+      url: 'https://www.vince-amazing.com',
+      jobTitle: 'Software Engineer',
+      sameAs: ['https://github.com/vincecao', 'https://instagram.com/__viiiince/'],
+    },
+    {
+      '@type': 'WebSite',
+      '@id': 'https://www.vince-amazing.com/#website',
+      url: 'https://www.vince-amazing.com',
+      name: 'Lineng Cao',
+      author: { '@id': 'https://www.vince-amazing.com/#person' },
+    },
+    {
+      '@type': 'SoftwareApplication',
+      '@id': 'https://castable.vince-amazing.com/#app',
+      name: 'Castable',
+      applicationCategory: 'MultimediaApplication',
+      operatingSystem: 'Windows, macOS, Linux, Android, iOS',
+      description: 'An open-source DLNA and FCast receiver that turns laptops and mobile devices into casting targets for TV, desktop, and mobile.',
+      url: 'https://castable.vince-amazing.com',
+      downloadUrl: 'https://github.com/vincecao/castable-release',
+      codeRepository: 'https://github.com/vincecao/castable-core',
+      license: 'https://github.com/vincecao/castable-core/blob/main/LICENSE',
+      author: { '@id': 'https://www.vince-amazing.com/#person' },
+      offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' },
+    },
+  ],
 };
 
 export default function RootLayout({
@@ -37,6 +86,7 @@ export default function RootLayout({
         />
       </head>
       <body className="bg-zinc-100 text-zinc-900 dark:bg-zinc-900 dark:text-zinc-100 font-sans transition-all duration-300">
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
         <PostHogProvider>
           <Blur />
           <Navigation />
