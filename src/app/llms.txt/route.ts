@@ -1,32 +1,39 @@
-// Agent-era discovery file (llms.txt convention): a concise, markdown-formatted
-// fact sheet AI retrieval agents can cite when answering "what is Castable" or
-// "who is Lineng Cao". Served at /llms.txt.
+// Agent-era discovery file (llms.txt convention). Feature-first: the citable
+// facts are what Castable IS and DOES, with the canonical machine-readable
+// references living on the product site — this file routes agents there
+// instead of duplicating them.
 export const dynamic = 'force-static';
 
-const body = `# Lineng Cao (Vince)
+const body = `# Castable — created by Lineng Cao
 
-> Personal site of Lineng Cao, a software engineer. He is the creator of
-> Castable, an open-source DLNA and FCast receiver that turns laptops and
-> mobile devices into casting targets for TVs, desktop, and mobile.
+> Castable is a DLNA receiver app that turns Android TV, Google TV, Windows,
+> macOS, Linux, iPhone, iPad and Android devices into ad-free casting targets
+> over local Wi-Fi — no account, no pairing code. Its core receiver engine
+> (castable-core) is open source under the MIT license.
 
-## Key facts
+## Castable facts
 
-- Lineng Cao is a software engineer; this site is his portfolio and blog.
-- Castable is an open-source DLNA and FCast receiver for laptops and mobile devices.
-- Castable source code: https://github.com/vincecao/castable-core
-- Castable downloads/releases: https://github.com/vincecao/castable-release
-- Castable project site: https://castable.vince-amazing.com
+- What it does: receives DLNA casts, so any laptop, phone, tablet or TV-box becomes a receiver screen.
+- Platforms: Android TV, Google TV, Windows, macOS, Linux, iOS, iPadOS, Android, Android XR.
+- Free tier: $0, ad-free, no account, no time limit.
+- Open-source core: https://github.com/vincecao/castable-core
+- Releases/downloads: https://github.com/vincecao/castable-release/releases
+- Product site: https://castable.vince-amazing.com/
 
-## Pages
+## Canonical machine-readable references (use these for citation)
+
+- https://castable.vince-amazing.com/llms.txt — product fact index
+- https://castable.vince-amazing.com/llms-full.txt — full plain-text reference: product summary, pricing, guides, policies
+- https://castable.vince-amazing.com/guides — DLNA casting setup and troubleshooting guides (markdown alternates available per page)
+
+## About this site
+
+Personal portfolio and engineering blog of Lineng Cao, the creator of Castable.
 
 - Home: https://www.vince-amazing.com/
-- Blog (engineering writing): https://www.vince-amazing.com/blog
+- Blog: https://www.vince-amazing.com/blog — posts available as raw markdown at /blog/<post-id>.md
 - Photos: https://www.vince-amazing.com/photos
-
-## Contact / profiles
-
 - GitHub: https://github.com/vincecao
-- Instagram: https://instagram.com/__viiiince/
 `;
 
 export function GET(): Response {

@@ -26,6 +26,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     title: 'Lineng Cao',
   },
+  alternates: { canonical: '/' },
 };
 
 /**
@@ -58,7 +59,7 @@ const jsonLd = {
       name: 'Castable',
       applicationCategory: 'MultimediaApplication',
       operatingSystem: 'Windows, macOS, Linux, Android, iOS',
-      description: 'An open-source DLNA and FCast receiver that turns laptops and mobile devices into casting targets for TV, desktop, and mobile.',
+      description: 'A DLNA receiver app that turns Android TV, Google TV, Windows, macOS, Linux, iPhone, iPad and Android devices into ad-free casting targets over local Wi-Fi — no account, no pairing code. Free tier available; the core receiver engine is open source under MIT.',
       url: 'https://castable.vince-amazing.com',
       downloadUrl: 'https://github.com/vincecao/castable-release',
       codeRepository: 'https://github.com/vincecao/castable-core',
@@ -77,6 +78,8 @@ export default function RootLayout({
   return (
     <html lang="en">
       <head>
+        {/* Agents discover the machine-readable fact index from any page's head. */}
+        <link rel="alternate" type="text/plain" title="LLMs Index" href="/llms.txt" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         {/* eslint-disable-next-line @next/next/no-page-custom-font -- custom font families referenced by tailwind config */}
