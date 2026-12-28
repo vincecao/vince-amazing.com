@@ -25,16 +25,39 @@ function reviveDates(key: string, value: unknown): unknown {
   return value;
 }
 
+/** How long to wait before retrying a failed Redis connection. */
+const REDIS_RETRY_COOLDOWN_MS = 30_000;
+
 export class RedisCacheService implements CacheService {
   private client: RedisClient | null = null;
+  private connecting: Promise<RedisClient> | null = null;
+  private lastConnectFailedAt = 0;
 
   constructor(private redisUrl?: string) {}
 
   private async getClient(): Promise<RedisClient> {
-    if (!this.client) {
-      this.client = await connectRedisClient(this.redisUrl);
+    if (this.client) {
+      return this.client;
     }
-    return this.client;
+    if (Date.now() - this.lastConnectFailedAt < REDIS_RETRY_COOLDOWN_MS) {
+      throw new Error('Redis unavailable (cooldown)');
+    }
+    // Dedupe concurrent connect attempts onto one promise.
+    this.connecting ??= connectRedisClient(this.redisUrl).then(
+      (client) => {
+        this.client = client;
+        return client;
+      },
+      (error) => {
+        this.lastConnectFailedAt = Date.now();
+        throw error;
+      }
+    );
+    try {
+      return await this.connecting;
+    } finally {
+      this.connecting = null;
+    }
   }
 
   async get<T>(key: string): Promise<T | null> {

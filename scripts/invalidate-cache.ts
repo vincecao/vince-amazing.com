@@ -47,7 +47,8 @@ async function invalidatePostsCaches(): Promise<void> {
 // Run if called directly
 if (require.main === module) {
   invalidatePostsCaches().catch((error) => {
-    console.error('❌ Failed to invalidate cache:', error);
-    process.exit(1);
+    // Non-fatal: cache invalidation is best-effort during builds (e.g. Redis may be unavailable on CI/Vercel)
+    console.warn('⚠️ Cache invalidation skipped:', error);
+    process.exit(0);
   });
 }
